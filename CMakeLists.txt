@@ -6,7 +6,7 @@ project(
     LANGUAGES CXX
 )
 
-#include(CTest)
+include(CTest)
 
 find_package(tinyobjloader CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
@@ -18,12 +18,15 @@ add_library(
     STATIC
         src/geometry/mesh.cpp
         src/geometry/triangle.cpp
+        src/geometry/mesh_validation.cpp
+        src/io/obj_loader.cpp
 )
 
 target_link_libraries(
     stereon
     PRIVATE
         tinyobjloader::tinyobjloader
+    PUBLIC
         glm::glm
 )
 

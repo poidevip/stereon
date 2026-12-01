@@ -4,9 +4,9 @@
 namespace stereon {
 
 struct Triangle {
-    int v0;
-    int v1;
-    int v2;
+    int v0 {};
+    int v1 {};
+    int v2 {};
 };
 
 }

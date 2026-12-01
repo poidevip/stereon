@@ -3,7 +3,7 @@
 
 #include <stereon/geometry/triangle.hpp>
 
-#include <glm/vec3.hpp>
+#include <glm/glm.hpp>
 
 #include <vector>
 
@@ -29,11 +29,11 @@ class Mesh {
     private:
     void invalidateDerivedData() noexcept;
 
-    std::vector<glm::vec3> vertices;
-    std::vector<Triangle> triangles;
+    std::vector<glm::vec3> vertices {};
+    std::vector<Triangle> triangles {};
 
-    std::vector<glm::vec3> faceNormals;
-    std::vector<glm::vec3> vertexNormals;
+    std::vector<glm::vec3> faceNormals {};
+    std::vector<glm::vec3> vertexNormals {};
 };
 
 }
