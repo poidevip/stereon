@@ -1,3 +1,4 @@
+
 {
     "version": 6,
     "cmakeMinimumRequired": {
@@ -20,6 +21,11 @@
                 "BUILD_TESTING": "ON",
                 "BUILD_DOCS": "ON"
             }
+        },
+        {
+            "name": "windows-release",
+            "displayName": "Windows x64 Release",
+            "inherits": "windows-debug"
         }
     ],
     "buildPresets": [
@@ -27,6 +33,11 @@
             "name": "windows-debug",
             "configurePreset": "windows-debug",
             "configuration": "Debug"
+        },
+        {
+            "name": "windows-release",
+            "configurePreset": "windows-release",
+            "configuration": "Release"
         }
     ],
     "testPresets": [
@@ -34,6 +45,14 @@
             "name": "windows-debug",
             "configurePreset": "windows-debug",
             "configuration": "Debug",
+            "output": {
+                "outputOnFailure": true
+            }
+        },
+        {
+            "name": "windows-release",
+            "configurePreset": "windows-release",
+            "configuration": "Release",
             "output": {
                 "outputOnFailure": true
             }

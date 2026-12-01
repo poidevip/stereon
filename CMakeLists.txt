@@ -10,6 +10,7 @@ include(CTest)
 
 find_package(tinyobjloader CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
+find_package(OpenMP REQUIRED)
 
 # =========================================================================== #
 
@@ -42,6 +43,7 @@ target_link_libraries(
         tinyobjloader::tinyobjloader
     PUBLIC
         glm::glm
+        OpenMP::OpenMP_CXX
 )
 
 target_include_directories(

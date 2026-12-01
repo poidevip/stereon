@@ -25,6 +25,7 @@ static void smoothPass(
 
     std::vector<glm::vec3> newPositions = vertices;
 
+    #pragma omp parallel for schedule(static)
     for (int i = 0; i < static_cast<int>(vertices.size()); ++i) {
         if (preserveBoundary && topology.isBoundaryVertex(i)) {
             continue;
