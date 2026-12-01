@@ -1,124 +1,208 @@
-#include <stereon/io/obj_loader.hpp>
-#include <stereon/geometry/mesh_validation.hpp>
-#include <stereon/geometry/mesh_analysis.hpp>
-#include <stereon/geometry/mesh_topology.hpp>
+#include <stereon/cli/Arguments.hpp>
 
-#include <iostream>
+#include <stereon/geometry/Mesh_Analysis.hpp>
+#include <stereon/geometry/Mesh_Smoothing.hpp>
+#include <stereon/geometry/Mesh_Topology.hpp>
+#include <stereon/geometry/Mesh_Validation.hpp>
+
+#include <stereon/io/OBJ_Loader.hpp>
+#include <stereon/io/OBJ_Exporter.hpp>
+
+#include <chrono>
+#include <filesystem>
 #include <iomanip>
-#include <exception>
+#include <iostream>
+#include <stdexcept>
+#include <string>
 
 using namespace stereon;
 
 static void printUsage() {
-    std::cout << "Stereon - Geometry Processing Toolkit\n\n"
-              << "Usage:\n"
-              << "  stereon_cli info <file.obj>\n"
-              << "  stereon_cli validate <file.obj>\n";
+    std::cout
+        << "Stereon - Geometry Processing Toolkit\n\n"
+        << "Usage:\n"
+        << "  stereon_cli info <input.obj>\n"
+        << "  stereon_cli validate <input.obj>\n"
+        << "  stereon_cli smooth <input.obj> <output.obj> [options]\n\n"
+        << "Options:\n"
+        << "  --method <taubin|laplacian>\n"
+        << "  --iterations <count>\n"
+        << "  --lambda <value>\n"
+        << "  --mu <value>\n"
+        << "  --no-preserve-boundary\n";
 }
 
-static void printInfo(const Mesh& mesh) {
+static void printAnalysis(const Mesh& mesh) {
     const auto analysis = analyzeMesh(mesh);
-
-    std::cout << "\nMesh information\n"
-              << "----------------\n";
-
-    std::cout << "Vertices:  " << mesh.getVertexCount() << '\n';
-    std::cout << "Triangles: " << mesh.getTriangleCount() << '\n';
-
-    if (!analysis.bounds.isValid()) {
-        std::cout << "Mesh is empty.\n";
-        return;
-    }
-
-    const auto& min = analysis.bounds.getMin();
-    const auto& max = analysis.bounds.getMax();
-
-    std::cout << std::fixed << std::setprecision(5);
-
-    std::cout << "\nBounds\n";
-
-    std::cout << "Min: "
-              << min.x << ", "
-              << min.y << ", "
-              << min.z << '\n';
-
-    std::cout << "Max: "
-              << max.x << ", "
-              << max.y << ", "
-              << max.z << '\n';
-
-    std::cout << "\nMeasurements\n";
-
-    std::cout << "Surface area: "
-              << analysis.surfaceArea << '\n';
-
-    std::cout << "Signed volume: "
-              << analysis.signedVolume << '\n';
-
     const MeshTopology topology(mesh);
 
-    std::cout << "\nTopology\n";
+    std::cout << std::fixed << std::setprecision(6);
 
-    std::cout << "Boundary edges: "
-            << topology.getBoundaryEdgeCount() << '\n';
+    std::cout << "\nGeometry\n"
+              << "--------\n";
+
+    std::cout << "Vertices:       " << mesh.getVertexCount() << '\n';
+    std::cout << "Triangles:      " << mesh.getTriangleCount() << '\n';
+    std::cout << "Surface area:   " << analysis.surfaceArea << '\n';
+    std::cout << "Signed volume:  " << analysis.signedVolume << '\n';
+
+    if (analysis.bounds.isValid()) {
+        const auto& min = analysis.bounds.getMin();
+        const auto& max = analysis.bounds.getMax();
+
+        std::cout << "Bounds min:     "
+                  << min.x << ", " << min.y << ", " << min.z << '\n';
+
+        std::cout << "Bounds max:     "
+                  << max.x << ", " << max.y << ", " << max.z << '\n';
+    }
+
+    std::cout << "\nTopology\n"
+              << "--------\n";
+
+    std::cout << "Boundary edges:     "
+              << topology.getBoundaryEdgeCount() << '\n';
 
     std::cout << "Non-manifold edges: "
-            << topology.getNonManifoldEdgeCount() << '\n';
+              << topology.getNonManifoldEdgeCount() << '\n';
 
-    std::cout << "Connected components: "
-            << topology.getConnectedComponentCount() << '\n';
+    std::cout << "Components:         "
+              << topology.getConnectedComponentCount() << '\n';
 }
 
-static void printValidation(const MeshValidationReport& report) {
+static int runInfo(const std::string& filepath) {
+    const Mesh mesh = OBJLoader::load(filepath);
+
+    printAnalysis(mesh);
+
+    return 0;
+}
+
+static int runValidation(const std::string& filepath) {
+    const Mesh mesh = OBJLoader::load(filepath);
+
+    const auto report = validateMesh(mesh);
+
     std::cout << "\nValidation report\n"
               << "-----------------\n";
 
-    std::cout << "Non-finite vertices:       "
+    std::cout << "Non-finite vertices:      "
               << report.nonFiniteVertices << '\n';
 
-    std::cout << "Degenerate triangles:      "
+    std::cout << "Degenerate triangles:     "
               << report.degenerateTriangles << '\n';
 
-    std::cout << "Repeated-index triangles:  "
+    std::cout << "Repeated-index triangles: "
               << report.repeatedIndexTriangles << '\n';
 
     std::cout << "\nResult: "
               << (report.isValid() ? "VALID" : "INVALID")
               << '\n';
+
+    return report.isValid() ? 0 : 2;
+}
+
+static int runSmooth(const SmoothArguments& args) {
+    namespace fs = std::filesystem;
+
+    // Avoid accidentally overwriting the input.
+    if (fs::absolute(args.inputFile).lexically_normal() ==
+        fs::absolute(args.outputFile).lexically_normal()) {
+        throw std::invalid_argument(
+            "Input and output files must be different"
+        );
+    }
+
+    Mesh mesh = OBJLoader::load(args.inputFile);
+
+    // Refuse to process invalid geometry.
+    const auto validation = validateMesh(mesh);
+
+    if (!validation.isValid()) {
+        throw std::runtime_error(
+            "Input mesh is invalid. Run the validate command for details."
+        );
+    }
+
+    std::cout << "Input mesh:\n";
+    printAnalysis(mesh);
+
+    const auto before = analyzeMesh(mesh);
+
+    // Build topology once; connectivity doesn't change during smoothing.
+    const MeshTopology topology(mesh);
+
+    const auto start = std::chrono::steady_clock::now();
+
+    if (args.method == "taubin") {
+        taubinSmooth(mesh, topology, args.settings);
+    }
+    else {
+        laplacianSmooth(mesh, topology, args.settings);
+    }
+
+    const auto end = std::chrono::steady_clock::now();
+
+    const auto elapsed =
+        std::chrono::duration<double, std::milli>(end - start).count();
+
+    const auto after = analyzeMesh(mesh);
+
+    OBJExporter::save(mesh, args.outputFile);
+
+    std::cout << "\nProcessing\n"
+              << "----------\n";
+
+    std::cout << "Method:      " << args.method << '\n';
+    std::cout << "Iterations:  " << args.settings.iterations << '\n';
+    std::cout << "Time:        " << elapsed << " ms\n";
+
+    std::cout << "\nComparison\n"
+              << "----------\n";
+
+    std::cout << std::fixed << std::setprecision(6);
+
+    std::cout << "Surface area: "
+              << before.surfaceArea << " -> "
+              << after.surfaceArea << '\n';
+
+    std::cout << "Signed volume: "
+              << before.signedVolume << " -> "
+              << after.signedVolume << '\n';
+
+    std::cout << "\nOutput written to: "
+              << args.outputFile << '\n';
+
+    return 0;
 }
 
 int main(int argc, char* argv[]) {
-    if (argc != 3) {
+    if (argc < 2) {
         printUsage();
         return 1;
     }
 
     const std::string command = argv[1];
-    const std::string filepath = argv[2];
 
     try {
-        Mesh mesh = OBJLoader::load(filepath);
+        if (command == "info" && argc == 3) {
+            return runInfo(argv[2]);
+        }
 
-        if (command == "info") {
-            printInfo(mesh);
+        if (command == "validate" && argc == 3) {
+            return runValidation(argv[2]);
         }
-        else if (command == "validate") {
-            const auto report = validateMesh(mesh);
-            printValidation(report);
 
-            if (!report.isValid()) {
-                return 2;
-            }
+        if (command == "smooth" && argc >= 4) {
+            const auto args = parseSmoothArguments(argc, argv);
+            return runSmooth(args);
         }
-        else {
-            printUsage();
-            return 1;
-        }
-    }
-    catch (const std::exception& e) {
-        std::cerr << "Error: " << e.what() << '\n';
+
+        printUsage();
         return 1;
     }
-
-    return 0;
+    catch (const std::exception& e) {
+        std::cerr << "\nError: " << e.what() << '\n';
+        return 1;
+    }
 }

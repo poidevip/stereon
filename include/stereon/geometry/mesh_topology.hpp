@@ -17,6 +17,8 @@ class MeshTopology {
     int getNonManifoldEdgeCount() const noexcept;
     int getConnectedComponentCount() const noexcept;
 
+    bool isBoundaryVertex(int index) const;
+
     private:
     void build(const Mesh& mesh);
     void computeConnectedComponents();
@@ -26,6 +28,8 @@ class MeshTopology {
     int boundaryEdgeCount = 0;
     int nonManifoldEdgeCount = 0;
     int connectedComponentCount = 0;
+
+    std::vector<bool> boundaryVertices;
 };
 
 }

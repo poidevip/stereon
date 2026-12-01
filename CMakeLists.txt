@@ -21,8 +21,14 @@ add_library(
         src/geometry/mesh_validation.cpp
         src/geometry/mesh_analysis.cpp
         src/geometry/mesh_topology.cpp
+        src/geometry/mesh_smoothing.cpp
+
         src/io/obj_loader.cpp
+        src/io/obj_exporter.cpp
+
         src/math/aabb.cpp
+
+        src/cli/arguments.cpp
 )
 
 target_link_libraries(
@@ -61,6 +67,8 @@ add_executable(
         tests/mesh.test.cpp
         tests/mesh_analysis.test.cpp
         tests/mesh_topology.test.cpp
+        tests/mesh_smoothing.test.cpp
+        tests/mesh_io.test.cpp
 )
 
 target_link_libraries(

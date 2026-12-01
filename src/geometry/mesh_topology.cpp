@@ -69,10 +69,15 @@ void MeshTopology::build(const Mesh& mesh) {
         );
     }
 
+    boundaryVertices.resize(vertices.size(), false);
+
     // Classify edges.
     for (const auto& [edge, faceCount] : edgeFaceCount) {
         if (faceCount == 1) {
             ++boundaryEdgeCount;
+
+            boundaryVertices[edge.v0] = true;
+            boundaryVertices[edge.v1] = true;
         }
         else if (faceCount > 2) {
             ++nonManifoldEdgeCount;
@@ -109,6 +114,10 @@ void MeshTopology::computeConnectedComponents() {
             }
         }
     }
+}
+
+bool MeshTopology::isBoundaryVertex(int index) const {
+    return boundaryVertices.at(index);
 }
 
 }
