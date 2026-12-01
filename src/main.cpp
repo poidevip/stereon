@@ -1,6 +1,7 @@
 #include <stereon/io/obj_loader.hpp>
 #include <stereon/geometry/mesh_validation.hpp>
 #include <stereon/geometry/mesh_analysis.hpp>
+#include <stereon/geometry/mesh_topology.hpp>
 
 #include <iostream>
 #include <iomanip>
@@ -53,6 +54,19 @@ static void printInfo(const Mesh& mesh) {
 
     std::cout << "Signed volume: "
               << analysis.signedVolume << '\n';
+
+    const MeshTopology topology(mesh);
+
+    std::cout << "\nTopology\n";
+
+    std::cout << "Boundary edges: "
+            << topology.getBoundaryEdgeCount() << '\n';
+
+    std::cout << "Non-manifold edges: "
+            << topology.getNonManifoldEdgeCount() << '\n';
+
+    std::cout << "Connected components: "
+            << topology.getConnectedComponentCount() << '\n';
 }
 
 static void printValidation(const MeshValidationReport& report) {

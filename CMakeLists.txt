@@ -20,6 +20,7 @@ add_library(
         src/geometry/triangle.cpp
         src/geometry/mesh_validation.cpp
         src/geometry/mesh_analysis.cpp
+        src/geometry/mesh_topology.cpp
         src/io/obj_loader.cpp
         src/math/aabb.cpp
 )
@@ -59,6 +60,7 @@ add_executable(
     stereon_tests
         tests/mesh.test.cpp
         tests/mesh_analysis.test.cpp
+        tests/mesh_topology.test.cpp
 )
 
 target_link_libraries(
