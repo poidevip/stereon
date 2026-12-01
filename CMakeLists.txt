@@ -24,6 +24,7 @@ add_library(
         src/geometry/mesh_smoothing.cpp
         src/geometry/mesh_quality.cpp
         src/geometry/cotangent_smoothing.cpp
+        src/geometry/cotangent_weights.cpp
 
         src/io/obj_loader.cpp
         src/io/obj_exporter.cpp
@@ -75,6 +76,7 @@ add_executable(
         tests/mesh_io.test.cpp
         tests/mesh_quality.test.cpp
         tests/cotangent_smoothing.test.cpp
+        tests/cotangent_weights.test.cpp
 )
 
 target_link_libraries(

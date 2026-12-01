@@ -1,76 +1,28 @@
 #include <stereon/geometry/cotangent_smoothing.hpp>
-
-#include <glm/geometric.hpp>
+#include <stereon/geometry/cotangent_weights.hpp>
 
 #include <cmath>
 #include <stdexcept>
-#include <unordered_map>
 #include <vector>
 
 namespace stereon {
 
-using WeightMap = std::unordered_map<int, float>;
-
-static float computeCotangent(
-    const glm::vec3& a,
-    const glm::vec3& b
-) {
-    const float denominator = glm::length(glm::cross(a, b));
-
-    if (denominator <= 1e-12f) {
-        return 0.0f;
-    }
-
-    return glm::dot(a, b) / denominator;
-}
-
-static std::vector<WeightMap> computeWeights(const Mesh& mesh) {
-    const auto& vertices = mesh.getVertices();
-    const auto& triangles = mesh.getTriangles();
-
-    std::vector<WeightMap> weights(vertices.size());
-
-    for (const auto& triangle : triangles) {
-        const int a = triangle.v0;
-        const int b = triangle.v1;
-        const int c = triangle.v2;
-
-        const auto& pa = vertices[a];
-        const auto& pb = vertices[b];
-        const auto& pc = vertices[c];
-
-        const float cotA = computeCotangent(pb - pa, pc - pa);
-        const float cotB = computeCotangent(pa - pb, pc - pb);
-        const float cotC = computeCotangent(pa - pc, pb - pc);
-
-        weights[b][c] += cotA;
-        weights[c][b] += cotA;
-
-        weights[a][c] += cotB;
-        weights[c][a] += cotB;
-
-        weights[a][b] += cotC;
-        weights[b][a] += cotC;
-    }
-
-    return weights;
-}
-
 static void smoothPass(
     Mesh& mesh,
     const MeshTopology& topology,
+    const CotangentWeights& cotangentWeights,
     float factor,
     bool preserveBoundary
 ) {
     const auto& vertices = mesh.getVertices();
 
-    if (topology.getVertexNeighbors().size() != vertices.size()) {
+    if (cotangentWeights.getVertexCount() !=
+        static_cast<int>(vertices.size()) ||
+        topology.getVertexNeighbors().size() != vertices.size()) {
         throw std::invalid_argument(
-            "Mesh topology does not match mesh vertex count"
+            "Mesh topology or cotangent weights do not match mesh"
         );
     }
-
-    const auto weights = computeWeights(mesh);
 
     std::vector<glm::vec3> newPositions = vertices;
 
@@ -82,13 +34,22 @@ static void smoothPass(
         glm::vec3 displacement(0.0f);
         float weightSum = 0.0f;
 
-        for (const auto& [neighbor, weight] : weights[i]) {
-            displacement += weight * (vertices[neighbor] - vertices[i]);
+        const int start = cotangentWeights.getNeighborStart(i);
+        const int end = cotangentWeights.getNeighborEnd(i);
+
+        for (int j = start; j < end; ++j) {
+            const int neighbor = cotangentWeights.getNeighbor(j);
+            const float weight = cotangentWeights.getWeight(j);
+
+            displacement +=
+                weight * (vertices[neighbor] - vertices[i]);
+
             weightSum += weight;
         }
 
         if (std::abs(weightSum) > 1e-12f) {
-            newPositions[i] += factor * displacement / weightSum;
+            newPositions[i] +=
+                factor * displacement / weightSum;
         }
     }
 
@@ -108,14 +69,23 @@ void cotangentSmooth(
         throw std::invalid_argument("Invalid smoothing settings");
     }
 
+    // Build weighted adjacency only once.
+    const CotangentWeights weights(mesh);
+
     for (int i = 0; i < settings.iterations; ++i) {
         smoothPass(
-            mesh, topology, settings.lambda,
+            mesh,
+            topology,
+            weights,
+            settings.lambda,
             settings.preserveBoundary
         );
 
         smoothPass(
-            mesh, topology, settings.mu,
+            mesh,
+            topology,
+            weights,
+            settings.mu,
             settings.preserveBoundary
         );
     }
