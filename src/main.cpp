@@ -1,5 +1,7 @@
 #include <stereon/cli/Arguments.hpp>
 
+#include <stereon/benchmark/mesh_benchmark.hpp>
+
 #include <stereon/geometry/Mesh_Analysis.hpp>
 #include <stereon/geometry/Mesh_Smoothing.hpp>
 #include <stereon/geometry/Mesh_Topology.hpp>
@@ -31,7 +33,8 @@ static void printUsage() {
         << "  --iterations <count>\n"
         << "  --lambda <value>\n"
         << "  --mu <value>\n"
-        << "  --no-preserve-boundary\n";
+        << "  --no-preserve-boundary\n"
+        << "  stereon_cli benchmark <input.obj> --iterations <count>\n";
 }
 
 static void printAnalysis(const Mesh& mesh) {
@@ -206,6 +209,59 @@ static int runSmooth(const SmoothArguments& args) {
     return 0;
 }
 
+static int runBenchmark(
+    const std::string& filepath,
+    int iterations
+) {
+    Mesh mesh = OBJLoader::load(filepath);
+
+    const auto validation = validateMesh(mesh);
+
+    if (!validation.isValid()) {
+        throw std::runtime_error("Cannot benchmark invalid mesh");
+    }
+
+    SmoothingSettings settings;
+    settings.iterations = iterations;
+
+    const auto results = benchmarkSmoothing(mesh, settings);
+
+    std::cout << "\nBenchmark results\n"
+              << "-----------------\n";
+
+    std::cout << "Vertices:   " << mesh.getVertexCount() << '\n';
+    std::cout << "Triangles:  " << mesh.getTriangleCount() << '\n';
+    std::cout << "Iterations: " << iterations << '\n';
+    std::cout << "Runs:       5 (median)\n\n";
+
+    std::cout << std::left
+              << std::setw(15) << "Algorithm"
+              << std::right
+              << std::setw(15) << "Total (ms)"
+              << std::setw(18) << "Per iteration"
+              << std::setw(22) << "Vertex-passes/s"
+              << '\n';
+
+    std::cout << std::string(70, '-') << '\n';
+
+    for (const auto& result : results) {
+        std::cout << std::left
+                  << std::setw(15) << result.algorithm
+                  << std::right
+                  << std::setw(15) << std::fixed
+                  << std::setprecision(3)
+                  << result.totalTimeMs
+                  << std::setw(18)
+                  << result.averageIterationTimeMs
+                  << std::setw(22)
+                  << std::setprecision(0)
+                  << result.verticesPerSecond
+                  << '\n';
+    }
+
+    return 0;
+}
+
 int main(int argc, char* argv[]) {
     if (argc < 2) {
         printUsage();
@@ -226,6 +282,31 @@ int main(int argc, char* argv[]) {
         if (command == "smooth" && argc >= 4) {
             const auto args = parseSmoothArguments(argc, argv);
             return runSmooth(args);
+        }
+
+        if (command == "benchmark" && argc >= 3) {
+            int iterations = 20;
+
+            for (int i = 3; i < argc; ++i) {
+                const std::string option = argv[i];
+
+                if (option == "--iterations" && i + 1 < argc) {
+                    iterations = std::stoi(argv[++i]);
+                }
+                else {
+                    throw std::invalid_argument(
+                        "Unknown benchmark option: " + option
+                    );
+                }
+            }
+
+            if (iterations < 0) {
+                throw std::invalid_argument(
+                    "Iterations cannot be negative"
+                );
+            }
+
+            return runBenchmark(argv[2], iterations);
         }
 
         printUsage();

@@ -31,6 +31,8 @@ add_library(
         src/math/aabb.cpp
 
         src/cli/arguments.cpp
+
+        src/benchmark/mesh_benchmark.cpp
 )
 
 target_link_libraries(
