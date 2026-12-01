@@ -57,11 +57,15 @@ SmoothArguments parseSmoothArguments(int argc, char* argv[]) {
         }
     }
 
-    if (args.method != "taubin" && args.method != "laplacian") {
-        throw std::invalid_argument(
-            "Method must be 'taubin' or 'laplacian'"
-        );
-    }
+    if (
+        args.method != "taubin"
+        && args.method != "laplacian"
+        && args.method != "cotangent"
+    ) {
+    throw std::invalid_argument(
+        "Method must be 'taubin', 'laplacian' or 'cotangent'"
+    );
+}
 
     return args;
 }

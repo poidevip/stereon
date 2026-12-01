@@ -4,6 +4,8 @@
 #include <stereon/geometry/Mesh_Smoothing.hpp>
 #include <stereon/geometry/Mesh_Topology.hpp>
 #include <stereon/geometry/Mesh_Validation.hpp>
+#include <stereon/geometry/cotangent_smoothing.hpp>
+#include <stereon/geometry/mesh_quality.hpp>
 
 #include <stereon/io/OBJ_Loader.hpp>
 #include <stereon/io/OBJ_Exporter.hpp>
@@ -25,7 +27,7 @@ static void printUsage() {
         << "  stereon_cli validate <input.obj>\n"
         << "  stereon_cli smooth <input.obj> <output.obj> [options]\n\n"
         << "Options:\n"
-        << "  --method <taubin|laplacian>\n"
+        << "  --method <taubin|laplacian|cotangent>\n"
         << "  --iterations <count>\n"
         << "  --lambda <value>\n"
         << "  --mu <value>\n"
@@ -137,8 +139,11 @@ static int runSmooth(const SmoothArguments& args) {
     if (args.method == "taubin") {
         taubinSmooth(mesh, topology, args.settings);
     }
-    else {
+    else if (args.method == "laplacian") {
         laplacianSmooth(mesh, topology, args.settings);
+    }
+    else if (args.method == "cotangent") {
+        cotangentSmooth(mesh, topology, args.settings);
     }
 
     const auto end = std::chrono::steady_clock::now();
@@ -147,6 +152,12 @@ static int runSmooth(const SmoothArguments& args) {
         std::chrono::duration<double, std::milli>(end - start).count();
 
     const auto after = analyzeMesh(mesh);
+
+    const auto qualityBefore = analyzeMeshQuality(
+        OBJLoader::load(args.inputFile)
+    );
+
+    const auto qualityAfter = analyzeMeshQuality(mesh);
 
     OBJExporter::save(mesh, args.outputFile);
 
@@ -169,6 +180,25 @@ static int runSmooth(const SmoothArguments& args) {
     std::cout << "Signed volume: "
               << before.signedVolume << " -> "
               << after.signedVolume << '\n';
+
+    std::cout << "\nMesh quality\n"
+              << "------------\n";
+
+    std::cout << "Average aspect ratio: "
+              << qualityBefore.averageAspectRatio << " -> "
+              << qualityAfter.averageAspectRatio << '\n';
+
+    std::cout << "Maximum aspect ratio: "
+              << qualityBefore.maxAspectRatio << " -> "
+              << qualityAfter.maxAspectRatio << '\n';
+
+    std::cout << "Minimum angle: "
+              << qualityBefore.minAngle << " -> "
+             << qualityAfter.minAngle << " degrees\n";
+
+    std::cout << "Maximum angle: "
+              << qualityBefore.maxAngle << " -> "
+              << qualityAfter.maxAngle << " degrees\n";
 
     std::cout << "\nOutput written to: "
               << args.outputFile << '\n';
