@@ -10,7 +10,6 @@ int Mesh::addVertex(const glm::vec3& position) {
     }
 
     vertices.push_back(position);
-    invalidateDerivedData();
 
     return static_cast<int>(vertices.size() - 1);
 }
@@ -21,7 +20,6 @@ void Mesh::setVertex(int index, const glm::vec3& position) {
     }
 
     vertices[index] = position;
-    invalidateDerivedData();
 }
 
 void Mesh::addTriangle(const Triangle& triangle) {
@@ -34,7 +32,6 @@ void Mesh::addTriangle(const Triangle& triangle) {
     }
 
     triangles.push_back(triangle);
-    invalidateDerivedData();
 }
 
 void Mesh::removeTriangle(int index) {
@@ -43,7 +40,6 @@ void Mesh::removeTriangle(int index) {
     }
 
     triangles.erase(triangles.begin() + index);
-    invalidateDerivedData();
 }
 
 const glm::vec3& Mesh::getVertex(int index) const {
@@ -68,11 +64,6 @@ int Mesh::getVertexCount() const noexcept {
 
 int Mesh::getTriangleCount() const noexcept {
     return static_cast<int>(triangles.size());
-}
-
-void Mesh::invalidateDerivedData() noexcept {
-    faceNormals.clear();
-    vertexNormals.clear();
 }
 
 }

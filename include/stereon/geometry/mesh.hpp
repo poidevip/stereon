@@ -27,13 +27,8 @@ class Mesh {
     int getTriangleCount() const noexcept;
 
     private:
-    void invalidateDerivedData() noexcept;
-
     std::vector<glm::vec3> vertices {};
     std::vector<Triangle> triangles {};
-
-    std::vector<glm::vec3> faceNormals {};
-    std::vector<glm::vec3> vertexNormals {};
 };
 
 }

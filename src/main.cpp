@@ -1,5 +1,6 @@
 #include <stereon/io/obj_loader.hpp>
 #include <stereon/geometry/mesh_validation.hpp>
+#include <stereon/geometry/mesh_analysis.hpp>
 
 #include <iostream>
 #include <iomanip>
@@ -15,11 +16,43 @@ static void printUsage() {
 }
 
 static void printInfo(const Mesh& mesh) {
+    const auto analysis = analyzeMesh(mesh);
+
     std::cout << "\nMesh information\n"
               << "----------------\n";
 
     std::cout << "Vertices:  " << mesh.getVertexCount() << '\n';
     std::cout << "Triangles: " << mesh.getTriangleCount() << '\n';
+
+    if (!analysis.bounds.isValid()) {
+        std::cout << "Mesh is empty.\n";
+        return;
+    }
+
+    const auto& min = analysis.bounds.getMin();
+    const auto& max = analysis.bounds.getMax();
+
+    std::cout << std::fixed << std::setprecision(5);
+
+    std::cout << "\nBounds\n";
+
+    std::cout << "Min: "
+              << min.x << ", "
+              << min.y << ", "
+              << min.z << '\n';
+
+    std::cout << "Max: "
+              << max.x << ", "
+              << max.y << ", "
+              << max.z << '\n';
+
+    std::cout << "\nMeasurements\n";
+
+    std::cout << "Surface area: "
+              << analysis.surfaceArea << '\n';
+
+    std::cout << "Signed volume: "
+              << analysis.signedVolume << '\n';
 }
 
 static void printValidation(const MeshValidationReport& report) {
