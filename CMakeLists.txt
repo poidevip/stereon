@@ -17,6 +17,14 @@ add_library(
     stereon
     STATIC
         src/geometry/mesh.cpp
+        src/geometry/triangle.cpp
+)
+
+target_link_libraries(
+    stereon
+    PRIVATE
+        tinyobjloader::tinyobjloader
+        glm::glm
 )
 
 target_include_directories(
@@ -36,8 +44,6 @@ target_link_libraries(
     stereon_cli
     PRIVATE
         stereon
-        tinyobjloader::tinyobjloader
-        glm::glm
 )
 
 # =========================================================================== #
