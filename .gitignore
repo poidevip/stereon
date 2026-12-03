@@ -1,4 +1,4 @@
 build
 assets/*
 output/*
-docs/*
+docs/html

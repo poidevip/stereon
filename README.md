@@ -8,6 +8,10 @@ Built with C++20, GLM and OpenMP, it provides a command-line interface for inspe
 
 The project explores fundamental concepts used in computer graphics and computational geometry, including discrete differential geometry, sparse adjacency representations, numerical methods, and parallel computation.
 
+![Mesh smoothing](./docs/images/smoothing.png)
+
+![Mesh data](./docs/images/data.png)
+
 ---
 
 ## Features
