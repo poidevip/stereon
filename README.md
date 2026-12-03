@@ -1,24 +1,10 @@
-# Stereon — README and project presentation
-
-Absolutely. Before adding more algorithms, documenting Stereon properly is a good move. A well-presented repository makes a significant difference when a recruiter or graphics engineer evaluates your work.
-
-One important observation about your benchmarks first: your four-thread run was slower than your one-thread run for Laplacian and Taubin. That's not necessarily evidence that OpenMP is ineffective. You're using a Debug executable, and parallel overhead, compiler optimizations, and memory access patterns can all affect the result.
-
-We'll document the benchmark environment accurately rather than claim a speedup we haven't demonstrated.
-
-I'd position Stereon as a C++20 mesh geometry processing toolkit, with an emphasis on numerical methods, topology, and performance engineering.
-
-Below is a complete README you can put at the root of your repository.
-
-Écriture
-
 # Stereon
 
 **A lightweight C++20 geometry processing toolkit for triangular meshes.**
 
 Stereon is a small geometry processing project focused on mesh analysis, topology, numerical smoothing algorithms, and performance optimization.
 
-Built with C++20, GLM and OpenMP, it provides a command-line interface for inspecting, validating, analyzing, and processing 3D meshes in Wavefront OBJ format.
+Built with C++20, GLM and OpenMP, it provides a command-line interface for inspecting, validating, analyzing, and smoothing 3D meshes in Wavefront OBJ format.
 
 The project explores fundamental concepts used in computer graphics and computational geometry, including discrete differential geometry, sparse adjacency representations, numerical methods, and parallel computation.
 
@@ -68,7 +54,7 @@ Applies alternating positive and negative Laplacian passes to reduce the shrinka
 
 Uses geometry-dependent cotangent weights to approximate the discrete Laplace-Beltrami operator.
 
-The cotangent implementation uses a compressed sparse row (CSR) representation to store weighted vertex adjacency efficiently. Weights are precomputed once per smoothing operation and reused across iterations.
+The cotangent implementation uses a compressed sparse row (CSR) representation to store weighted vertex adjacency efficiently. Weights are precomputed once per smoothing operation and reused across iterations. See below for the impact of such pre-computation on performance.
 
 Boundary preservation is supported by all smoothing methods.
 
@@ -82,9 +68,9 @@ Boundary preservation is supported by all smoothing methods.
 
 ---
 
-## Technologies
+## Tools
 
-| Technology | Purpose |
+| Tool | Use |
 | --- | --- |
 | C++20 | Core implementation |
 | CMake | Build system |
@@ -92,17 +78,18 @@ Boundary preservation is supported by all smoothing methods.
 | OpenMP | Multithreaded computation |
 | Catch2 | Unit testing |
 | vcpkg | Dependency management |
+| Doxygen | Source code documentation |
 
 ---
 
 ## Project structure
 
-text
-
 ```text
 stereon/
 ├── assets/
 │   └── bunny.obj
+│
+├── docs/
 │
 ├── include/
 │   └── stereon/
@@ -164,9 +151,11 @@ stereon/
 - Catch2.
 - OpenMP support.
 
+NB: This project was developed using Visual Studio 2022. To add your compiler, add a new preset in the `CMakePresets.json` and select it when building.
+
 ### Dependencies
 
-Install the dependencies through vcpkg:
+Dependencies will be automatically installed through vcpkg in manifest mode when running the build command from CMake. Additionnaly, if you want to install them globally, here's how:
 
 powershell
 
@@ -178,14 +167,13 @@ OpenMP is provided by the compiler toolchain rather than installed through vcpkg
 
 ### Configuration
 
-Configure the project using your vcpkg toolchain file:
-
-powershell
+Configure the vcpkg environment variable (`$env{VCPKG_ROOT}` on windows) with your path before running the following cmake command:
 
 ```powershell
-cmake -B build `
-    -DCMAKE_TOOLCHAIN_FILE="C:/path/to/vcpkg/scripts/buildsystems/vcpkg.cmake"
+cmake --preset windows-debug
 ```
+
+(or windows-release).
 
 ### Compilation
 
@@ -222,6 +210,8 @@ ctest --test-dir build -C Release --output-on-failure
 Stereon provides a simple CLI for mesh inspection and processing.
 
 ### Mesh information
+
+All examples use the Stanford Bunny obj which isn't provided. You can either download it or any other OBJ file.
 
 Display geometric and topological information:
 
@@ -535,7 +525,7 @@ Stereon is an experimental geometry processing toolkit rather than a production-
 
 Current limitations include:
 
-- Wavefront OBJ is the supported mesh format.
+- Wavefront OBJ is the only supported mesh format.
 - Only triangular faces are supported by the processing pipeline.
 - No self-intersection detection.
 - No automatic mesh repair.
@@ -576,105 +566,4 @@ A few useful references for the mathematical foundations:
 
 ## License
 
-\[Add your chosen license here.\]
-
-## Images I'd add to the repository
-
-I strongly recommend adding visuals. Geometry-processing projects are inherently visual, and a recruiter should be able to understand what Stereon does without reading the entire README.
-
-I'd aim for four images, stored in `docs/images/`.
-
-### 1. Main project showcase
-
-What is a Mesh? — PyVista 0.47.0 documentation
-
-Computer Graphics: Triangle Meshes
-
-Roblox to Present 3D Motion and Rendering Research at SIGGRAPH 2023 | Roblox
-
-This should be the first image in the README.
-
-Create a side-by-side comparison:
-
-- Original Stanford Bunny.
-- Smoothed Stanford Bunny.
-- Optionally show the wireframe on one of them.
-
-Use Blender to render it with a neutral background and good lighting.
-
-Suggested filename: `bunny_showcase.png`
-
-### 2. Smoothing algorithm comparison
-
-CENG 789 – Digital Geometry Processing - online presentation
-
-PPT - Geometric Modeling using Polygonal Meshes Lecture 2: Mesh data structures PowerPoint Presentation - ID:4294889
-
-HC laplacian filter · Issue #510 · cnr-isti-vclab/meshlab · GitHub
-
-Show the same mesh processed with:
-
-- Original geometry.
-- Uniform Laplacian.
-- Taubin.
-- Cotangent.
-
-Use identical camera angles and lighting. This is particularly valuable because it demonstrates that the algorithms produce different geometric results.
-
-Suggested filename: `smoothing_comparison.png`
-
-### 3\. Topology visualization
-
-polydata surface border as polyline - Support - VTK
-
-[discourse.vtk.org](<https://discourse.vtk.org/t/polydata-surface-border-as-polyline/5451?utm_source=chatgpt.com>)
-
-Create a visualization showing:
-
-- Triangle wireframe.
-- Boundary edges in red.
-- Non-manifold edges in another color, if you have a suitable test mesh.
-
-This communicates that Stereon does more than just move vertices around.
-
-Suggested filename: `mesh_topology.png`
-
-### 4\. Benchmark visualization
-
-Use your actual benchmark results to generate a chart.
-
-Cotangent smoothing optimization
-
-Stanford Bunny, 5 iterations, Debug build. Lower is better.
-
-Développer le graphique
-
-|  | Execution time |
-| --- | --- |
-| Hash maps | 1,5 k ms |
-| CSR | 381,9 ms |
-
-Suggested filename: `cotangent_benchmark.png`
-
-This is probably the most important technical image because it demonstrates an actual engineering improvement.
-
-## My recommended README layout
-
-I'd arrange the visuals like this:
-
-1. Project title and short description.
-2. Main project showcase.
-3. Features.
-4. Smoothing algorithm comparison.
-5. Build instructions.
-6. CLI usage.
-7. Implementation details.
-8. Topology visualization.
-9. Benchmark chart and measurements.
-10. Roadmap and references.
-
-Don't overload the README with images. Four well-produced images are better than fifteen mediocre screenshots.
-
-One final suggestion: make a short GIF showing the Bunny being processed by Stereon and the resulting OBJ being loaded into Blender. That would make an excellent opening visual for a geometry-processing portfolio project.
-
-And before publishing the performance section, rerun the benchmarks in Release mode. The Debug measurements are useful development data, but Release measurements will be much more meaningful to a graphics engineering recruiter.
+MIT License
